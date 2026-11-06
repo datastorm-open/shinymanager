@@ -44,6 +44,56 @@ test_that("edit_user UI works", {
 })
 
 
+test_that("edit_user UI works with selectizeInput in inputs_list (#230)", {
+
+  # `fun` is found by name, as in an app (shiny attached)
+  library(shiny)
+
+  credentials <- data.frame(
+    user = c("fanny", "victor"),
+    password = c("azerty", "12345"),
+    groups = c("Analyst;Manager", "Analyst"),
+    stringsAsFactors = FALSE
+  )
+  inputs_list <- list(groups = list(
+    fun = "selectizeInput",
+    args = list(
+      label = "Assign User Groups:",
+      choices = c("Analyst", "Manager", "HR"),
+      multiple = TRUE,
+      options = list(plugins = list("remove_button"), create = TRUE)
+    )
+  ))
+
+  # no fallback to textInput (warning)
+  expect_warning(
+    edit_user_ui(id = "edit", credentials = credentials,
+                 username = "fanny", inputs_list = inputs_list),
+    NA
+  )
+  ui <- edit_user_ui(id = "edit", credentials = credentials,
+                     username = "fanny", inputs_list = inputs_list)
+  html <- as.character(ui)
+  expect_true(grepl("Assign User Groups:", html, fixed = TRUE))
+  expect_true(grepl('id="edit-groups" multiple="multiple"', html, fixed = TRUE))
+  expect_true(grepl('<option value="Analyst" selected>', html, fixed = TRUE))
+  expect_true(grepl('<option value="Manager" selected>', html, fixed = TRUE))
+  expect_false(grepl('<option value="HR" selected>', html, fixed = TRUE))
+  expect_true(grepl('"create":true', html, fixed = TRUE))
+
+  # default label without `label`, new user (no selection)
+  inputs_list$groups$args$label <- NULL
+  expect_warning(
+    edit_user_ui(id = "edit", credentials = credentials, inputs_list = inputs_list),
+    NA
+  )
+  ui <- edit_user_ui(id = "edit", credentials = credentials, inputs_list = inputs_list)
+  html <- as.character(ui)
+  expect_true(grepl(">Groups</label>", html, fixed = TRUE))
+  expect_false(grepl("selected>", html, fixed = TRUE))
+})
+
+
 test_that("logs UI works", {
 
   logs_ui_tags <- logs_ui(id = "logs")

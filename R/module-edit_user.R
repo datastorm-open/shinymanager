@@ -73,20 +73,22 @@ edit_user_ui <- function(id, credentials, username = NULL, inputs_list = NULL, l
            all(c("fun", "args") %in% names(inputs_list[[x]])) && exists(inputs_list[[x]]$fun)) {
 
           fun <- inputs_list[[x]]$fun
-          fun_args <- names(formals(fun))
+          fun_args <- input_fun_args(fun)
+          # with `...`, unknown arguments may be valid: keep the ones given by the user
+          has_dots <- "..." %in% fun_args
           list_args <- inputs_list[[x]]$args
 
           list_args$inputId <- ns(x)
 
           if (!"value" %in% fun_args) {
-            list_args$value <- NULL
+            if (!has_dots) list_args$value <- NULL
           } else {
             if (!is.null(username)) {
               list_args$value <- data_user[[x]]
             }
           }
           if (!"selected" %in% fun_args) {
-            list_args$selected <- NULL
+            if (!has_dots) list_args$selected <- NULL
           } else {
             if (!is.null(username)){
               if (isTRUE(list_args$multiple) && is.character(data_user[[x]])) {
@@ -97,20 +99,21 @@ edit_user_ui <- function(id, credentials, username = NULL, inputs_list = NULL, l
             }
           }
           if (!"label" %in% fun_args) {
-            list_args$label <- NULL
+            if (!has_dots) list_args$label <- NULL
           } else if (is.null(list_args$label)) {
             list_args$label <- R.utils::capitalize(x)
           }
 
           if (!"width" %in% fun_args) {
-            list_args$width <- NULL
+            if (!has_dots) list_args$width <- NULL
           } else if (is.null(list_args$width)) {
             list_args$width <- "100%"
           }
 
           tryCatch(do.call(fun, list_args), error = function(e) {
             warning("Error building custom input for column '", x,
-                    "'. (fun : '", fun, "'). Verify 'inputs_list' argument.", call. = FALSE)
+                    "'. (fun : '", fun, "'). Verify 'inputs_list' argument. (",
+                    conditionMessage(e), ")", call. = FALSE)
             textInput(inputId = ns(x), label = R.utils::capitalize(lan$get(x)), value = data_user[[x]], width = "100%")
           })
 
@@ -156,6 +159,25 @@ edit_user_ui <- function(id, credentials, username = NULL, inputs_list = NULL, l
   tagList(
     input_list
   )
+}
+
+# Arguments accepted by an input function. selectizeInput() and varSelectizeInput()
+# pass label, choices, selected, multiple... to selectInput() / varSelectInput()
+# through `...`: add them so they are filled like with selectInput() (#230).
+input_fun_args <- function(fun) {
+  fun_args <- names(formals(fun))
+  if ("..." %in% fun_args && is.character(fun)) {
+    parent <- switch(
+      fun,
+      selectizeInput = shiny::selectInput,
+      varSelectizeInput = shiny::varSelectInput,
+      NULL
+    )
+    if (!is.null(parent)) {
+      fun_args <- union(fun_args, names(formals(parent)))
+    }
+  }
+  fun_args
 }
 
 #' @importFrom shiny reactiveValues observe reactiveValuesToList

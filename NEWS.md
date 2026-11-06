@@ -1,3 +1,11 @@
+# shinymanager 1.2.1
+
+## Bug fixes
+
+* Admin: `inputs_list` works with `selectizeInput` (and `varSelectizeInput`): `label` and the
+  current value (`selected`) were dropped, so the input fell back to a `textInput` (#230). The
+  warning raised when a custom input can't be built now gives the error message.
+
 # shinymanager 1.2.0
 
 ## Security
