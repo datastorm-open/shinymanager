@@ -6,6 +6,8 @@
 
 > Simple and secure authentication mechanism for single 'Shiny' applications. Credentials can be stored in an encrypted 'SQLite' database or on your own SQL Database (PostgreSQL, MySQL, ...). Source code of main application is protected until authentication is successful.
 
+> **Shiny for Python**: a Python version, [pyshinymanager](https://github.com/Quadratic-Labs/pyshinymanager), is under development.
+
 Live demo:
 
 * On Shiny-server: http://shinyapps.dreamrs.fr/shinymanager-demo/
